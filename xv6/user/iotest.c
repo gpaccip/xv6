@@ -6,7 +6,7 @@
 int main() {
     char buffer[1024];
     int tamanos[] = {1, 128, 1024};
-    int total = 4 * 1024;
+    int total = 64 * 1024;
     int fd, tam, inicio;
     int escrituras, lecturas;
     int tiempoEscritura, tiempoLectura;
