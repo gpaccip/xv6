@@ -80,3 +80,21 @@ kalloc(void)
     memset((char *)r, 5, PGSIZE); // fill with junk
   return (void *)r;
 }
+
+// Cuenta dinamicamente cuantos marcos de 4096 bytes hay en la lista libre
+uint64
+kfreemem_pages(void)
+{
+  struct run *r;
+  uint64 count = 0;
+
+  acquire(&kmem.lock);       // Exclusion mutua: protege la lista compartida
+  r = kmem.freelist;
+  while(r) {
+    count++;
+    r = r->next;
+  }
+  release(&kmem.lock);
+
+  return count;
+}
