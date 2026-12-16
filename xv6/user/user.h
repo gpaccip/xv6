@@ -2,6 +2,7 @@
 
 struct stat;
 struct meminfo;
+struct procinfo;
 // system calls
 int fork(void);
 int exit(int) __attribute__((noreturn));
@@ -26,7 +27,7 @@ int pause(int);
 int uptime(void);
 int sync(void);
 int getmeminfo(struct meminfo*);
-int getprocs(void *);
+int getprocs(struct procinfo*, int);
 
 // ulib.c
 int stat(const char *, struct stat *);

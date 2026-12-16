@@ -1,50 +1,62 @@
 #include "kernel/types.h"
-#include "kernel/stat.h"
-#include "kernel/proc.h"
+#include "kernel/procinfo.h"
 #include "user/user.h"
 
-#define MAX_PSINFO 64
+static const char *
+state_name(int state)
+{
+  switch (state) {
+  case PROC_USED:
+    return "USED";
+  case PROC_SLEEPING:
+    return "SLEEPING";
+  case PROC_RUNNABLE:
+    return "RUNNABLE";
+  case PROC_RUNNING:
+    return "RUNNING";
+  case PROC_ZOMBIE:
+    return "ZOMBIE";
+  default:
+    return "UNKNOWN";
+  }
+}
+
+static void
+print_padded(const char *s, int width)
+{
+  int len = strlen(s);
+  printf("%s", s);
+  for (int i = len; i < width; i++)
+    printf(" ");
+}
 
 int
-main(void)
+main(int argc, char *argv[])
 {
   struct procinfo info[MAX_PSINFO];
   int count;
-  int i;
 
-  count = getprocs(info);
-
-  if (count < 0) {
-    printf("Error al obtener los procesos\n");
+  if (argc > 1) {
+    fprintf(2, "Uso: psinfo\n");
     exit(1);
   }
 
-  printf("\nPID\tNAME\t\tSTATE\t\tDISPATCHES\n");
+  count = getprocs(info, MAX_PSINFO);
+  if (count < 0) {
+    fprintf(2, "psinfo: error al obtener la tabla de procesos\n");
+    exit(1);
+  }
 
-  for (i = 0; i < count; i++) {
-    printf("%d\t%s\t\t", info[i].pid, info[i].name);
+  printf("PID\t");
+  print_padded("NOMBRE", 16);
+  print_padded("ESTADO", 12);
+  printf("DESPACHOS\n");
 
-    switch (info[i].state) {
-      case 1:
-        printf("USED");
-        break;
-      case 2:
-        printf("SLEEPING");
-        break;
-      case 3:
-        printf("RUNNABLE");
-        break;
-      case 4:
-        printf("RUNNING");
-        break;
-      case 5:
-        printf("ZOMBIE");
-        break;
-      default:
-        printf("UNKNOWN");
-    }
-
-    printf("\t\t%d\n", info[i].dispatches);
+  for (int i = 0; i < count; i++) {
+    printf("%d\t", info[i].pid);
+    print_padded(info[i].name, 16);
+    print_padded(state_name(info[i].state), 12);
+    printf("%d\n", info[i].dispatches);
   }
 
   exit(0);

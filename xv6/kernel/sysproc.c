@@ -141,15 +141,18 @@ sys_getmeminfo(void)
   return 0;
 }
 
+// Syscall: int getprocs(struct procinfo *dst, int max)
 uint64
 sys_getprocs(void)
 {
   uint64 addr;
+  int max;
 
   argaddr(0, &addr);
+  argint(1, &max);
 
-  if (addr == 0)
+  if (addr == 0 || max <= 0)
     return -1;
 
-  return getprocs(addr);
+  return getprocs(addr, max);
 }

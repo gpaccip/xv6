@@ -4,6 +4,7 @@
 #include "riscv.h"
 #include "spinlock.h"
 #include "proc.h"
+#include "procinfo.h"
 #include "defs.h"
 
 struct cpu cpus[NCPU];
@@ -692,15 +693,6 @@ procdump(void)
   struct proc *p;
   char *state;
 
-  #define MAX_PSINFO 64
-
-  struct procinfo {
-  int pid;
-  char name[16];
-  int state;
-  int dispatches;
-  };
-
   printk("\n");
   for (p = proc; p < &proc[NPROC]; p++) {
     if (p->state == UNUSED)
@@ -714,34 +706,46 @@ procdump(void)
   }
 }
 
+// Copia la informacion de los procesos activos hacia el espacio de usuario.
+// Valida puntero, capacidad del bufer y evita mantener spinlocks durante copyout.
 int
-getprocs(uint64 addr)
+getprocs(uint64 addr, int max)
 {
   struct proc *p;
   struct procinfo info;
   struct proc *current = myproc();
   int count = 0;
 
-  for (p = proc; p < &proc[NPROC]; p++) {
-    acquire(&p->lock);
+  if (addr == 0 || max <= 0)
+    return -1;
 
+  for (p = proc; p < &proc[NPROC]; p++) {
+    int active = 0;
+
+    acquire(&p->lock);
     if (p->state != UNUSED) {
+      active = 1;
       info.pid = p->pid;
       safestrcpy(info.name, p->name, sizeof(info.name));
       info.state = p->state;
       info.dispatches = p->dispatches;
+    }
+    release(&p->lock);
 
-      if (copyout(current->pagetable, current->sz,
-                  addr + count * sizeof(info),
-                  (char *)&info, sizeof(info)) < 0) {
-        release(&p->lock);
+    if (active) {
+      if (count >= max)
         return -1;
-      }
+
+      uint64 dst = addr + (uint64)count * sizeof(info);
+      if (dst < addr)
+        return -1;
+
+      if (copyout(current->pagetable, current->sz, dst,
+                  (char *)&info, sizeof(info)) < 0)
+        return -1;
 
       count++;
     }
-
-    release(&p->lock);
   }
 
   return count;
