@@ -714,4 +714,37 @@ procdump(void)
   }
 }
 
+int
+getprocs(uint64 addr)
+{
+  struct proc *p;
+  struct procinfo info;
+  struct proc *current = myproc();
+  int count = 0;
+
+  for (p = proc; p < &proc[NPROC]; p++) {
+    acquire(&p->lock);
+
+    if (p->state != UNUSED) {
+      info.pid = p->pid;
+      safestrcpy(info.name, p->name, sizeof(info.name));
+      info.state = p->state;
+      info.dispatches = p->dispatches;
+
+      if (copyout(current->pagetable, current->sz,
+                  addr + count * sizeof(info),
+                  (char *)&info, sizeof(info)) < 0) {
+        release(&p->lock);
+        return -1;
+      }
+
+      count++;
+    }
+
+    release(&p->lock);
+  }
+
+  return count;
+}
+
 

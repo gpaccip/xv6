@@ -80,6 +80,7 @@ void            panic(char*) __attribute__((noreturn));
 void            printkinit(void);
 
 // proc.c
+int             getprocs(struct procinfo *);
 int             cpuid(void);
 void            kexit(int);
 int             kfork(void);
