@@ -5,6 +5,7 @@
 #include "memlayout.h"
 #include "spinlock.h"
 #include "proc.h"
+#include "meminfo.h"
 #include "vm.h"
 
 uint64
@@ -109,4 +110,33 @@ sys_uptime(void)
   xticks = ticks;
   release(&tickslock);
   return xticks;
+}
+
+// Syscall: int getmeminfo(struct meminfo *dst)
+uint64
+sys_getmeminfo(void)
+{
+  uint64 addr;
+  struct meminfo info;
+  struct proc *p = myproc();
+
+  // Obtiene la direccion virtual del puntero pasado por el usuario
+  argaddr(0, &addr);
+
+  // Validacion de seguridad: rechazar puntero nulo
+  if(addr == 0)
+    return -1;
+
+  // Llenar estructura en memoria del nucleo
+  memset(&info, 0, sizeof(info));
+  info.page_size   = PGSIZE;
+  info.free_frames = kfreemem_pages();
+  info.free_bytes  = info.free_frames * PGSIZE;
+  info.proc_sz     = p->sz;
+
+  // Transferencia segura nucleo -> usuario (evita desreferenciar punteros de usuario)
+  if(copyout(p->pagetable, p->sz, addr, (char *)&info, sizeof(info)) < 0)
+    return -1;
+
+  return 0;
 }
