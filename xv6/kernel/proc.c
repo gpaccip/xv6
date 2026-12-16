@@ -447,9 +447,10 @@ scheduler(void)
     for (p = proc; p < &proc[NPROC]; p++) {
       acquire(&p->lock);
       if (p->state == RUNNABLE) {
-        // Switch to chosen process.  It is the process's job
+        // Switch to chosen process. It is the process's job
         // to release its lock and then reacquire it
         // before jumping back to us.
+        p->dispatches++;
         p->state = RUNNING;
         c->proc = p;
         swtch(&c->context, &p->context);
