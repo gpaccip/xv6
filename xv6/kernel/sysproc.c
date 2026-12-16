@@ -140,3 +140,16 @@ sys_getmeminfo(void)
 
   return 0;
 }
+
+uint64
+sys_getprocs(void)
+{
+  uint64 addr;
+
+  argaddr(0, &addr);
+
+  if (addr == 0)
+    return -1;
+
+  return getprocs(addr);
+}
