@@ -692,6 +692,15 @@ procdump(void)
   struct proc *p;
   char *state;
 
+  #define MAX_PSINFO 64
+
+  struct procinfo {
+  int pid;
+  char name[16];
+  int state;
+  int dispatches;
+  };
+
   printk("\n");
   for (p = proc; p < &proc[NPROC]; p++) {
     if (p->state == UNUSED)
@@ -704,3 +713,5 @@ procdump(void)
     printk("\n");
   }
 }
+
+
